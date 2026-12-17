@@ -7,7 +7,7 @@
 
 A global allocator for a process that pays for its own memory. The heap lives at one virtual range
 the program picks, maps nothing until the first allocation, and then grows one page at a time from
-a page source, under a cap. The allocator inside is [`talc`](https://crates.io/crates/talc) 5.1.1.
+a page source, under a cap. The allocator inside is [`talc`](https://crates.io/crates/talc) 5.2.0.
 
 The default page source is the `MAP` call on a capability microkernel's memory region: the budget
 of pages the process holds (the kernel's own word for that capability is "untyped"). The region
@@ -134,11 +134,6 @@ would retry.
   other allocating thread spinning until it runs again.
 - A `PageSource` must not allocate from the heap it feeds, and no signal-like upcall may allocate
   from the heap, since either would wait on a lock its own thread holds.
-- crates.io's `talc` 5.1.1 lacks upstream
-  [pull request 57](https://github.com/SFBdragon/talc/pull/57), which fixes two fit checks that
-  compared addresses where they meant sizes. It matters only for a free gap within one chunk of the
-  top of the address space, which a 64-bit user process never maps. A consuming workspace can build
-  a patched copy through `[patch.crates-io]` until a release carries the fix.
 - The heap never returns a page. The memory-region interface has no call that unmaps one, so the
   day it gains one, the heap can call `talc`'s `truncate` and hand the top back.
 - The growth arithmetic restates `talc`'s chunk rounding. Were `talc` to round otherwise, each short
