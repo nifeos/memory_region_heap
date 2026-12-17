@@ -4,9 +4,6 @@
 //!
 //! Every function here depends on `core` alone. The allocator's chunk grid is an argument, not a
 //! dependency, so a copy compiles wherever `talc` sits in its crate.
-//!
-//! Name: provisional, minted 2026-11-20 (UTC) by lane/1100-memory-region-heap-outstanding, for the
-//! module and the file.
 
 use core::alloc::Layout;
 
@@ -41,7 +38,7 @@ pub(crate) fn growth_pages(committed: u64, maximum: u64, need: u64) -> Option<(u
 /// answer is allocation failure. A run of no pages is never a success, even for a request that
 /// needed none: the caller retries after a `true`, and a retry after nothing changed would ask the
 /// same question forever.
-pub(crate) fn run_succeeded(got_pages: u64, need_pages: u64) -> bool {
+pub(crate) fn run_is_enough(got_pages: u64, need_pages: u64) -> bool {
     got_pages > 0 && got_pages >= need_pages
 }
 

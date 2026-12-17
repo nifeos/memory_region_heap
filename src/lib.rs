@@ -36,8 +36,6 @@
 //!
 //! [`MemoryRegionHeap`] takes any [`PageSource`], and the system call ([`MemoryRegionPages`]) is the
 //! default, so the growth policy runs on a host.
-//!
-//! Name: ratified 2026-11-14 (UTC) (block 1100 decision A), for the type it holds.
 
 #![no_std]
 
@@ -58,7 +56,4 @@ pub use heap::{MemoryRegionHeap, MemoryRegionPages, PageSource, Refusal, Short, 
 /// and one that does should still keep it inside `moho_abi::layout::HEAP`.
 ///
 /// [`initialize`]: MemoryRegionHeap::initialize
-///
-/// Name: ratified 2026-11-14 (UTC) (block 1100 decision A). An address is `_VIRTUAL_ADDRESS` in
-/// every location.
 pub const DEFAULT_BASE_VIRTUAL_ADDRESS: u64 = moho_abi::layout::HEAP.start().get();

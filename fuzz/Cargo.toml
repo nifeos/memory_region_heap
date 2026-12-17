@@ -1,10 +1,6 @@
 # The fuzz workspace for `memory_region_heap`: talc driven the way the crate's heap drives it.
 #
-# Its own workspace, the shape of the top-level `fuzz/` (see its Cargo.toml for why cargo-fuzz). It
-# lives in the crate's directory so it leaves with the crate, and the root Cargo.toml excludes it.
-#
-# Name: provisional, 2026-11-14. `fuzz`, matching the directory cargo-fuzz finds by convention, as
-# the top-level `fuzz` package does.
+# Its own workspace, the shape cargo-fuzz reads from a crate's root.
 
 [package]
 name = "fuzz"
@@ -22,7 +18,6 @@ libfuzzer-sys = "0.4"
 # `counters` for the accounting the target compares, `error-scanning-std` for talc's own
 # consistency scan before every operation.
 talc = { version = "5.1.1", default-features = false, features = ["counters", "error-scanning-std"] }
-
 
 [profile.release]
 debug = 1

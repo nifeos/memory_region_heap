@@ -1,8 +1,5 @@
 //! **The heap itself**: the page source it is paid from, the lock around `talc`, and the
 //! [`GlobalAlloc`] that grows it by the policy in `growth`.
-//!
-//! Name: provisional, minted 2026-11-20 (UTC) by lane/1100-memory-region-heap-outstanding, for the
-//! module and the file.
 
 use core::alloc::{GlobalAlloc, Layout};
 use core::ptr::NonNull;
@@ -12,12 +9,10 @@ use talc::base::Talc;
 use talc::base::binning::DefaultBinning;
 use talc::source::Manual;
 
-use crate::growth::{PAGE_BYTES, growth_pages, required_size_bytes, run_succeeded};
+use crate::growth::{PAGE_BYTES, growth_pages, required_size_bytes, run_is_enough};
 
 /// Why a page source did not map a page: the raw nonzero answer of the call that maps one. For
 /// [`MemoryRegionPages`] it is the kernel's return, one of [`moho_abi::Error`]'s codes.
-///
-/// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Refusal {
     /// The nonzero value the page source answered with.
@@ -27,8 +22,6 @@ pub struct Refusal {
 impl Refusal {
     /// Whether the region has no page left to pay with, the one refusal that only means the budget
     /// is spent. Any other refusal stops the heap from growing again.
-    ///
-    /// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
     pub fn is_budget_spent(self) -> bool {
         moho_abi::Error::try_from(self.code) == Ok(moho_abi::Error::OutOfMemory)
     }
@@ -39,19 +32,12 @@ impl Refusal {
 ///
 /// An implementation maps exactly the page at `virtual_address` and nothing else, and answers
 /// `Ok(())` only when that page is mapped and writable for the caller.
-///
-/// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling), after `dlmalloc`'s `Allocator` and
-/// `rlsf`'s `FlexSource`.
 pub trait PageSource {
     /// Map the page at `virtual_address`, or say why not.
-    ///
-    /// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
     fn map_page(&mut self, virtual_address: u64) -> Result<(), Refusal>;
 }
 
 /// The default [`PageSource`]: `MAP` on the memory region in one capability table slot.
-///
-/// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
 pub struct MemoryRegionPages {
     /// Which capability table slot holds the memory region that pays for pages.
     slot: u64,
@@ -106,8 +92,6 @@ struct Inner<S> {
 
 /// What [`MemoryRegionHeap::commit_all`] could not do: the bytes of the capped range that stayed
 /// unmapped because the budget ran out.
-///
-/// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Short {
     /// Bytes of the cap, a whole number of pages, that the heap could not commit.
@@ -115,8 +99,6 @@ pub struct Short {
 }
 
 /// Why [`MemoryRegionHeap::initialize`] left the heap as it was.
-///
-/// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WiringRefusal {
     /// An earlier call already wired the heap; this one changed nothing.
@@ -142,9 +124,6 @@ pub enum WiringRefusal {
 /// panic handler (`user_mode_runtime::panic_handler!`) obeys both: it ignores the panic message
 /// and traps, so a debug assertion inside `talc` ends the process rather than hanging it. A
 /// program that installs a handler that allocates should not do so while the heap can be locked.
-///
-/// Name: ratified 2026-11-14 (UTC) (block 1100 decision A). The page-source parameter is
-/// ratified 2026-11-19 (UTC) (block 1100 names ruling).
 pub struct MemoryRegionHeap<S: PageSource = MemoryRegionPages> {
     locked: AtomicBool,
     inner: core::cell::UnsafeCell<Inner<S>>,
@@ -174,8 +153,6 @@ impl<S: PageSource> Guard<'_, S> {
 
 impl MemoryRegionHeap<MemoryRegionPages> {
     /// An empty, un-wired heap, `const` so it can be the `#[global_allocator]` static.
-    ///
-    /// Name: ratified 2026-11-14 (UTC) (block 1100 decision A).
     pub const fn new() -> Self {
         Self::with_source(MemoryRegionPages::not_yet_wired())
     }
@@ -193,10 +170,6 @@ impl MemoryRegionHeap<MemoryRegionPages> {
     /// Refused, with the heap left unwired: a `base` that is not a multiple of the 4,096-byte
     /// page; a cap under one page after rounding down (so 4,095 bytes is refused, not silently a
     /// cap of zero); a range that runs past the end of the address space.
-    ///
-    /// Name: ratified 2026-11-14 (UTC) (block 1100 decision A). Spelled out under the `init` ruling
-    /// of 2026-10-26 (UTC), in design/naming/acronyms-and-abbreviations.md. The `Result` return is
-    /// ratified 2026-11-19 (UTC) (block 1100 names ruling).
     #[must_use = "a refused wiring leaves the heap unable to allocate"]
     pub fn initialize(
         &self,
@@ -216,8 +189,6 @@ impl MemoryRegionHeap<MemoryRegionPages> {
 impl<S: PageSource> MemoryRegionHeap<S> {
     /// An empty, un-wired heap over `source`, `const` so it can be a static. Wire it with
     /// [`initialize_source`](Self::initialize_source).
-    ///
-    /// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
     pub const fn with_source(source: S) -> Self {
         MemoryRegionHeap {
             locked: AtomicBool::new(false),
@@ -237,8 +208,6 @@ impl<S: PageSource> MemoryRegionHeap<S> {
 
     /// [`initialize`](MemoryRegionHeap::initialize) for a heap over a custom [`PageSource`]: the
     /// source already knows what pays, so only the range is given. The same refusals apply.
-    ///
-    /// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
     #[must_use = "a refused wiring leaves the heap unable to allocate"]
     pub fn initialize_source(&self, base: u64, maximum_bytes: u64) -> Result<(), WiringRefusal> {
         let mut g = self.lock();
@@ -275,8 +244,6 @@ impl<S: PageSource> MemoryRegionHeap<S> {
 
     /// Whether [`initialize`](MemoryRegionHeap::initialize) has succeeded, so that a further call
     /// would change nothing.
-    ///
-    /// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
     pub fn is_initialized(&self) -> bool {
         let mut g = self.lock();
         g.inner().wired
@@ -292,9 +259,6 @@ impl<S: PageSource> MemoryRegionHeap<S> {
     /// and strand it. The alternative, a region split off for the heap, is worse: a region that has
     /// been split cannot be destroyed until its child is, so the whole budget would stay held after
     /// the program exits.
-    ///
-    /// Name: ratified 2026-11-14 (UTC) (block 1100 decision A). The return changed from `bool` to
-    /// `Result<(), Short>` under the same ruling.
     pub fn commit_all(&self) -> Result<(), Short> {
         let mut g = self.lock();
         let inner = g.inner();
@@ -309,8 +273,6 @@ impl<S: PageSource> MemoryRegionHeap<S> {
 
     /// Bytes of memory region currently mapped for the heap. A program or a test reads it to see
     /// that growth happened and stayed under [`maximum_bytes`](Self::maximum_bytes).
-    ///
-    /// Name: ratified 2026-11-14 (UTC) (block 1100 decision A).
     pub fn committed_size_bytes(&self) -> u64 {
         let mut g = self.lock();
         g.inner().committed
@@ -319,8 +281,6 @@ impl<S: PageSource> MemoryRegionHeap<S> {
     /// The cap in force, in bytes: the `maximum_bytes` given to
     /// [`initialize`](MemoryRegionHeap::initialize), rounded down to a whole page. Zero until the
     /// heap is wired. A later `initialize` does not change it.
-    ///
-    /// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
     pub fn maximum_bytes(&self) -> u64 {
         let mut g = self.lock();
         g.inner().maximum
@@ -329,8 +289,6 @@ impl<S: PageSource> MemoryRegionHeap<S> {
     /// The virtual address where the heap starts: the `base` given to
     /// [`initialize`](MemoryRegionHeap::initialize). Zero until the heap is wired. A later
     /// `initialize` does not change it.
-    ///
-    /// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
     pub fn base_virtual_address(&self) -> u64 {
         let mut g = self.lock();
         g.inner().base
@@ -340,8 +298,6 @@ impl<S: PageSource> MemoryRegionHeap<S> {
     /// reads it: `OutOfMemory` means the budget is smaller than the heap's cap, and anything else
     /// (a misaligned or already-mapped address, a slot without the right to write) means the heap
     /// stopped growing the first time it happened.
-    ///
-    /// Name: ratified 2026-11-19 (UTC) (block 1100 names ruling).
     pub fn last_refusal(&self) -> Option<Refusal> {
         let mut g = self.lock();
         g.inner().last_refusal
@@ -399,7 +355,7 @@ impl<S: PageSource> MemoryRegionHeap<S> {
                 }
             };
         }
-        run_succeeded(got, need_pages)
+        run_is_enough(got, need_pages)
     }
 }
 

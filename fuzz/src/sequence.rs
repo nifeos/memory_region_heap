@@ -1,7 +1,5 @@
 //! The input format and the invariants: decode a byte string into heap operations, apply each,
 //! and check the heap after every one. The fuzz workspace's README.md lists both.
-//!
-//! Name: provisional, minted 2026-11-14 (UTC) by lane talc-fuzz-and-miri.
 
 use core::alloc::Layout;
 
@@ -395,8 +393,6 @@ impl Run {
 
 /// Run one input, and panic on the first broken invariant. The header is two bytes of arena size in pages and two of page budget; each
 /// operation after it is an [`Operation`] code and its arguments.
-///
-/// Name: provisional, minted 2026-11-14 (UTC) by lane talc-fuzz-and-miri.
 pub fn run(data: &[u8]) {
     let mut reader = Reader { bytes: data };
     let arena_pages = u64::from(reader.u16()) % MAXIMUM_ARENA_PAGES + 1;

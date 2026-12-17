@@ -6,8 +6,6 @@
 //! `grow`, `shortfall`, `nonempty` and the three `GlobalAlloc` methods line for line rather than
 //! driving the crate's type, and a change to the crate's policy has to be made here too.
 //!
-//! Name: provisional, minted 2026-11-14 (UTC) by lane talc-fuzz-and-miri, after the policy it copies.
-//!
 //! Every difference from the crate's `src/heap.rs` and `src/growth.rs` is listed here, so a reader
 //! can check the copy against the original:
 //!
@@ -132,25 +130,25 @@ unsafe extern "C" {
     fn __asan_unpoison_memory_region(address: *const u8, size: usize);
 }
 
-/// Mark `[address, address + size)` unmapped for AddressSanitizer, so a touch of a page the heap has
+/// Mark `[virtual_address, virtual_address + size)` unmapped for AddressSanitizer, so a touch of a page the heap has
 /// not mapped is reported where a kernel would take a fault. A no-op in a build without it.
-fn poison(address: *mut u8, size: usize) {
+fn poison(virtual_address: *mut u8, size: usize) {
     #[cfg(sanitize = "address")]
     // SAFETY: the range is inside the arena the caller owns; poisoning changes only the shadow.
     unsafe {
-        __asan_poison_memory_region(address, size);
+        __asan_poison_memory_region(virtual_address, size);
     }
-    let _ = (address, size);
+    let _ = (virtual_address, size);
 }
 
 /// Undo [`poison`] for a page the heap has mapped.
-fn unpoison(address: *mut u8, size: usize) {
+fn unpoison(virtual_address: *mut u8, size: usize) {
     #[cfg(sanitize = "address")]
     // SAFETY: as `poison`.
     unsafe {
-        __asan_unpoison_memory_region(address, size);
+        __asan_unpoison_memory_region(virtual_address, size);
     }
-    let _ = (address, size);
+    let _ = (virtual_address, size);
 }
 
 /// `MemoryRegionHeap`'s `Inner`, without the lock.

@@ -6,10 +6,12 @@ in a `usize`.
 
 Expected to fail: an overflow check on the multiplication. Red in under a second on 2026-11-15.
 
+Region: 1 src/growth.rs required_size_bytes sha256:639d536db223ec2060a085e9cc41d8ea1253edef2ff20b504b8e0df363545bd1
+
 diff --git a/src/growth.rs b/src/growth.rs
 --- a/src/growth.rs
 +++ b/src/growth.rs
-@@ -62,7 +62,7 @@ pub(crate) fn required_size_bytes(
+@@ -59,7 +59,7 @@
  ) -> u64 {
      let chunk = (layout.size() + core::mem::size_of::<usize>()).next_multiple_of(chunk_unit);
      let over_aligned = if layout.align() > chunk_unit {

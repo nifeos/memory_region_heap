@@ -1,5 +1,10 @@
 # memory_region_heap
 
+[![check](https://github.com/nifeos/memory_region_heap/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nifeos/memory_region_heap/actions/workflows/ci.yml?query=branch%3Amain)
+[![proofs](https://github.com/nifeos/memory_region_heap/actions/workflows/proofs.yml/badge.svg?branch=main)](https://github.com/nifeos/memory_region_heap/actions/workflows/proofs.yml?query=branch%3Amain)
+[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/nifeos/memory_region_heap#license)
+[![minimum Rust version](https://img.shields.io/badge/rust-1.88%2B-blue.svg)](https://github.com/nifeos/memory_region_heap/blob/main/Cargo.toml)
+
 A global allocator for a process that pays for its own memory. The heap lives at one virtual range
 the program picks, maps nothing until the first allocation, and then grows one page at a time from
 a page source, under a cap. The allocator inside is [`talc`](https://crates.io/crates/talc) 5.1.1.

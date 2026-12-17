@@ -7,10 +7,12 @@ and the request both reach it, and the committed range then leaves the cap.
 Expected to fail: the harness's arithmetic on the committed range after a run of `got` pages
 (an addition overflow, and the bound `after <= maximum`). Red in under a second on 2026-11-15.
 
+Region: 1 src/growth.rs growth_pages sha256:e1eb5a53735a4e72e5bac6d95bf05f3b609bcf846579d5549a2cdb16cbca1c9d
+
 diff --git a/src/growth.rs b/src/growth.rs
 --- a/src/growth.rs
 +++ b/src/growth.rs
-@@ -29,7 +29,7 @@ pub(crate) fn growth_pages(committed: u64, maximum: u64, need: u64) -> Option<(u
+@@ -26,7 +26,7 @@
      let want_pages = need_pages
          .max(committed / PAGE_BYTES) // doubling: as many again as we have
          .max(MINIMUM_GROW_PAGES)

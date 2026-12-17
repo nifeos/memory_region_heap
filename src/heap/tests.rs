@@ -1,7 +1,4 @@
 //! The heap's host tests, over a page source that hands out host memory.
-//!
-//! Name: provisional, minted 2026-11-20 (UTC) by lane/1100-memory-region-heap-outstanding, after
-//! the module every other crate's tests live in.
 
 extern crate std;
 
@@ -112,7 +109,7 @@ fn commit_everything(heap: &MemoryRegionHeap<FakePages>) {
 /// Only the first `initialize` wires the heap. A second call, before or after allocations,
 /// changes neither the base nor the cap nor what is committed, and says so.
 #[test]
-fn a_second_initialize_changes_nothing() {
+fn another_initialize_changes_nothing() {
     let heap = MemoryRegionHeap::new();
     assert!(!heap.is_initialized());
     assert_eq!(
