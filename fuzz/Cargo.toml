@@ -17,7 +17,7 @@ libfuzzer-sys = "0.4"
 # The same talc the crate links, plus two features that add checks and change no decision:
 # `counters` for the accounting the target compares, `error-scanning-std` for talc's own
 # consistency scan before every operation.
-talc = { version = "5.1.1", default-features = false, features = ["counters", "error-scanning-std"] }
+talc = { version = "5.2.0", default-features = false, features = ["counters", "error-scanning-std"] }
 
 [profile.release]
 debug = 1
