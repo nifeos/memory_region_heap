@@ -28,11 +28,8 @@
 //! **The heap never shrinks.** `talc`'s `truncate` is never called and the memory-region interface
 //! has no call that returns one page, so a heap holds its peak until the region's owner destroys it.
 //!
-//! **Which `talc`.** The manifest asks crates.io for `talc` 5.1.1. A consuming workspace's
-//! `[patch.crates-io]` may build a vendored copy that carries upstream pull request 57 (two fit
-//! checks that compared addresses where they meant sizes). Without that patch the package lacks the
-//! fix, which matters only for a free gap within one chunk of the top of the address space, and a
-//! 64-bit user process never maps one.
+//! **Which `talc`.** The manifest asks crates.io for `talc` 5.2.0, which carries upstream pull
+//! request 57's two fit-check fixes and the later soundness fixes.
 //!
 //! [`MemoryRegionHeap`] takes any [`PageSource`], and the system call ([`MemoryRegionPages`]) is the
 //! default, so the growth policy runs on a host.
