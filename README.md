@@ -88,8 +88,9 @@ drop(heap);
 unsafe { std::alloc::dealloc(base, arena) };
 ```
 
-A host page source names `memory_address_kinds` at the same commit as this crate's `Cargo.toml`,
-because another commit gives a different type that does not match.
+A host page source, or a program that builds its own base address, names `memory_address_kinds` at
+the same commit as this crate's `Cargo.toml`, because another commit gives a different type that
+does not match.
 
 ## What is proven
 
