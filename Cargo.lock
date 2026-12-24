@@ -31,6 +31,7 @@ source = "git+https://github.com/partsfoundry/memory_address_kinds?rev=708ac40ed
 name = "memory_region_heap"
 version = "0.1.0"
 dependencies = [
+ "memory_address_kinds",
  "moho_abi",
  "talc",
  "user_mode_runtime",

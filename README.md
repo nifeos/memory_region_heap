@@ -46,13 +46,14 @@ On a host, over a page source that hands out memory the test already owns:
 
 ```rust
 use core::alloc::{GlobalAlloc, Layout};
+use memory_address_kinds::VirtualCpuAddress;
 use memory_region_heap::{MemoryRegionHeap, PageSource, Refusal, WiringRefusal};
 
 /// Pages that already exist, so mapping one has nothing to do.
 struct Preallocated;
 
 impl PageSource for Preallocated {
-    fn map_page(&mut self, _virtual_address: u64) -> Result<(), Refusal> {
+    fn map_page(&mut self, _virtual_address: VirtualCpuAddress) -> Result<(), Refusal> {
         Ok(())
     }
 }
@@ -63,8 +64,12 @@ let base = unsafe { std::alloc::alloc(arena) };
 assert!(!base.is_null());
 
 let heap = MemoryRegionHeap::with_source(Preallocated);
-heap.initialize_source(base as u64, 16 * 4096).unwrap();
-assert_eq!(heap.initialize_source(base as u64, 16 * 4096), Err(WiringRefusal::AlreadyWired));
+let base_virtual_address = VirtualCpuAddress::new(base as u64);
+heap.initialize_source(base_virtual_address, 16 * 4096).unwrap();
+assert_eq!(
+    heap.initialize_source(base_virtual_address, 16 * 4096),
+    Err(WiringRefusal::AlreadyWired)
+);
 
 let small = Layout::from_size_align(100, 8).unwrap();
 // SAFETY: the layout has a nonzero size.
@@ -82,6 +87,9 @@ drop(heap);
 // SAFETY: allocated above with the same layout, and the heap that used it is gone.
 unsafe { std::alloc::dealloc(base, arena) };
 ```
+
+A host page source names `memory_address_kinds` at the same commit as this crate's `Cargo.toml`,
+because another commit gives a different type that does not match.
 
 ## What is proven
 

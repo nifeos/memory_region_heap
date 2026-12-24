@@ -45,6 +45,8 @@ mod heap;
 #[cfg(kani)]
 mod verification;
 
+use memory_address_kinds::VirtualCpuAddress;
+
 pub use heap::{MemoryRegionHeap, MemoryRegionPages, PageSource, Refusal, Short, WiringRefusal};
 
 /// The suggested heap base: 1 GiB, the start of the address-space map's heap band, which sits above
@@ -53,4 +55,4 @@ pub use heap::{MemoryRegionHeap, MemoryRegionPages, PageSource, Refusal, Short, 
 /// and one that does should still keep it inside `moho_abi::layout::HEAP`.
 ///
 /// [`initialize`]: MemoryRegionHeap::initialize
-pub const DEFAULT_BASE_VIRTUAL_ADDRESS: u64 = moho_abi::layout::HEAP.start().get();
+pub const DEFAULT_BASE_VIRTUAL_ADDRESS: VirtualCpuAddress = moho_abi::layout::HEAP.start();

@@ -31,8 +31,8 @@ impl Arena {
         Arena { base, pages }
     }
 
-    fn base_virtual_address(&self) -> u64 {
-        self.base as u64
+    fn base_virtual_address(&self) -> VirtualCpuAddress {
+        VirtualCpuAddress::new(self.base as u64)
     }
 }
 
@@ -59,9 +59,9 @@ struct Region {
 struct FakePages(Rc<RefCell<Region>>);
 
 impl PageSource for FakePages {
-    fn map_page(&mut self, virtual_address: u64) -> Result<(), Refusal> {
+    fn map_page(&mut self, virtual_address: VirtualCpuAddress) -> Result<(), Refusal> {
         let mut region = self.0.borrow_mut();
-        region.asked.push(virtual_address);
+        region.asked.push(virtual_address.get());
         if region.mapped >= region.pages_before_refusal {
             return Err(Refusal {
                 code: region.refusal_code,
@@ -120,7 +120,7 @@ fn another_initialize_changes_nothing() {
     assert_eq!(
         heap.initialize(
             4,
-            DEFAULT_BASE_VIRTUAL_ADDRESS + 64 * PAGE_BYTES,
+            VirtualCpuAddress::new(DEFAULT_BASE_VIRTUAL_ADDRESS.get() + 64 * PAGE_BYTES),
             8 * PAGE_BYTES
         ),
         Err(WiringRefusal::AlreadyWired)
@@ -138,7 +138,7 @@ fn another_initialize_changes_nothing() {
     assert_eq!(
         heap.initialize(
             3,
-            DEFAULT_BASE_VIRTUAL_ADDRESS + 64 * PAGE_BYTES,
+            VirtualCpuAddress::new(DEFAULT_BASE_VIRTUAL_ADDRESS.get() + 64 * PAGE_BYTES),
             16 * PAGE_BYTES
         ),
         Err(WiringRefusal::AlreadyWired)
@@ -156,7 +156,10 @@ fn a_refused_initialize_leaves_the_heap_without_a_wiring() {
     let heap = MemoryRegionHeap::new();
     let refused = |base, bytes| heap.initialize(3, base, bytes);
     assert_eq!(
-        refused(DEFAULT_BASE_VIRTUAL_ADDRESS + 8, 16 * PAGE_BYTES),
+        refused(
+            VirtualCpuAddress::new(DEFAULT_BASE_VIRTUAL_ADDRESS.get() + 8),
+            16 * PAGE_BYTES
+        ),
         Err(WiringRefusal::BaseNotPageAligned)
     );
     assert_eq!(
@@ -169,7 +172,10 @@ fn a_refused_initialize_leaves_the_heap_without_a_wiring() {
         Err(WiringRefusal::MaximumUnderOnePage)
     );
     assert_eq!(
-        refused(u64::MAX - (PAGE_BYTES - 1), 2 * PAGE_BYTES),
+        refused(
+            VirtualCpuAddress::new(u64::MAX - (PAGE_BYTES - 1)),
+            2 * PAGE_BYTES
+        ),
         Err(WiringRefusal::RangeOverflows)
     );
     assert!(!heap.is_initialized());
@@ -241,7 +247,7 @@ fn growth_doubles_from_eight_pages() {
         }
     }
     assert_eq!(sizes, [8, 16, 32, 64]);
-    let base = arena.base_virtual_address();
+    let base = arena.base_virtual_address().get();
     let expected: Vec<u64> = (0..64).map(|i| base + i * PAGE_BYTES).collect();
     assert_eq!(region.borrow().asked, expected);
 }
@@ -410,7 +416,10 @@ fn commit_all_with_nothing_left_succeeds() {
 #[test]
 fn the_readers_report_the_maximum_and_the_base() {
     let heap = MemoryRegionHeap::new();
-    assert_eq!((heap.maximum_bytes(), heap.base_virtual_address()), (0, 0));
+    assert_eq!(
+        (heap.maximum_bytes(), heap.base_virtual_address().get()),
+        (0, 0)
+    );
     assert_eq!(
         heap.initialize(3, DEFAULT_BASE_VIRTUAL_ADDRESS, 16 * PAGE_BYTES + 7),
         Ok(())
@@ -418,8 +427,12 @@ fn the_readers_report_the_maximum_and_the_base() {
     assert_eq!(heap.maximum_bytes(), 16 * PAGE_BYTES);
     assert_eq!(heap.base_virtual_address(), DEFAULT_BASE_VIRTUAL_ADDRESS);
     assert!(
-        heap.initialize(4, DEFAULT_BASE_VIRTUAL_ADDRESS + PAGE_BYTES, 8 * PAGE_BYTES)
-            .is_err()
+        heap.initialize(
+            4,
+            VirtualCpuAddress::new(DEFAULT_BASE_VIRTUAL_ADDRESS.get() + PAGE_BYTES),
+            8 * PAGE_BYTES
+        )
+        .is_err()
     );
     assert_eq!(heap.maximum_bytes(), 16 * PAGE_BYTES);
 }
