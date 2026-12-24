@@ -14,21 +14,59 @@ use crate::DEFAULT_BASE_VIRTUAL_ADDRESS;
 const OUT_OF_MEMORY: i64 = moho_abi::Error::OutOfMemory as i64;
 const BAD_POINTER: i64 = moho_abi::Error::BadPointer as i64;
 
+/// Ends the process when the test holding it is still running after five seconds. `alloc` retries
+/// while `grow` answers true, so a wrong `grow` hangs the test. A hang cannot be unwound, and each
+/// test carries its own deadline because the hanging tests can fill every test thread.
+struct Deadline {
+    /// Dropping it ends the watching thread.
+    _done: std::sync::mpsc::Sender<()>,
+}
+
+impl Deadline {
+    fn start() -> Self {
+        let (done, waits) = std::sync::mpsc::channel();
+        // Miri is slow and makes no mutants.
+        if !cfg!(miri) {
+            std::thread::spawn(move || {
+                use std::sync::mpsc::RecvTimeoutError;
+                match waits.recv_timeout(std::time::Duration::from_secs(5)) {
+                    Err(RecvTimeoutError::Timeout) => {
+                        // Written to the stream itself, which the test harness does not capture.
+                        let _ = std::io::Write::write_all(
+                            &mut std::io::stderr(),
+                            b"a heap test did not finish in five seconds\n",
+                        );
+                        std::process::exit(101);
+                    }
+                    Ok(()) | Err(RecvTimeoutError::Disconnected) => {}
+                }
+            });
+        }
+        Deadline { _done: done }
+    }
+}
+
 /// A page-aligned block of host memory that stands in for the virtual range a heap maps into:
 /// its address is the heap's base, so what the heap writes through a "mapped" address lands
 /// here. Declared before the heap in each test, so it outlives every use.
 struct Arena {
     base: *mut u8,
     pages: u64,
+    _deadline: Deadline,
 }
 
 impl Arena {
     fn new(pages: u64) -> Self {
+        let deadline = Deadline::start();
         let layout = Layout::from_size_align((pages * PAGE_BYTES) as usize, 4096).unwrap();
         // SAFETY: the layout has a nonzero size.
         let base = unsafe { alloc_zeroed(layout) };
         assert!(!base.is_null());
-        Arena { base, pages }
+        Arena {
+            base,
+            pages,
+            _deadline: deadline,
+        }
     }
 
     fn base_virtual_address(&self) -> VirtualCpuAddress {
@@ -412,25 +450,14 @@ fn commit_all_with_nothing_left_succeeds() {
     assert!(unsafe { heap.alloc(layout(8, 8)) }.is_null());
 }
 
-/// A heap that was never wired answers null at once. `alloc` retries while `grow` answers true, so
-/// this runs on another thread, and the process ends when no answer comes: the other tests that
-/// meet a refusal would hang too.
+/// A heap that was never wired answers null at once. It has no arena, so it starts its own
+/// deadline.
 #[test]
 fn an_unwired_heap_answers_null_instead_of_retrying() {
-    let (done, waits) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let heap = MemoryRegionHeap::new();
-        // SAFETY: the layout has a nonzero size.
-        let p = unsafe { heap.alloc(Layout::from_size_align(8, 8).unwrap()) };
-        done.send(p.is_null()).unwrap();
-    });
-    match waits.recv_timeout(std::time::Duration::from_secs(5)) {
-        Ok(null) => assert!(null),
-        Err(_) => {
-            std::eprintln!("alloc did not return");
-            std::process::exit(101);
-        }
-    }
+    let _deadline = Deadline::start();
+    let heap = MemoryRegionHeap::new();
+    // SAFETY: a nonzero size.
+    assert!(unsafe { heap.alloc(layout(8, 8)) }.is_null());
 }
 
 /// The accessors report what `initialize` was given, the cap rounded down to a page.
