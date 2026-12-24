@@ -9,4 +9,3 @@
 # <reason>` form is still read, with a warning, until helpers/mutants_exempts_convert.py in the
 # template rewrites it.
 src/heap.rs: replace <impl PageSource for MemoryRegionPages>::map_page -> Result<(), Refusal> with Ok(()) # not equivalent, but the body is one trap into the kernel, which a host test cannot make
-src/heap.rs: replace MemoryRegionHeap<S>::grow -> bool with true # alloc retries for as long as grow answers true, so its loop never ends; no test can bound a loop in the code under test

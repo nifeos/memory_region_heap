@@ -412,6 +412,27 @@ fn commit_all_with_nothing_left_succeeds() {
     assert!(unsafe { heap.alloc(layout(8, 8)) }.is_null());
 }
 
+/// A heap that was never wired answers null at once. `alloc` retries while `grow` answers true, so
+/// this runs on another thread, and the process ends when no answer comes: the other tests that
+/// meet a refusal would hang too.
+#[test]
+fn an_unwired_heap_answers_null_instead_of_retrying() {
+    let (done, waits) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let heap = MemoryRegionHeap::new();
+        // SAFETY: the layout has a nonzero size.
+        let p = unsafe { heap.alloc(Layout::from_size_align(8, 8).unwrap()) };
+        done.send(p.is_null()).unwrap();
+    });
+    match waits.recv_timeout(std::time::Duration::from_secs(5)) {
+        Ok(null) => assert!(null),
+        Err(_) => {
+            std::eprintln!("alloc did not return");
+            std::process::exit(101);
+        }
+    }
+}
+
 /// The accessors report what `initialize` was given, the cap rounded down to a page.
 #[test]
 fn the_readers_report_the_maximum_and_the_base() {
