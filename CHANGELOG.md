@@ -6,6 +6,10 @@ sentence beside it.
 ## Unreleased
 
 - First version.
+- Every virtual address (`PageSource::map_page`, `initialize`, `initialize_source`,
+  `base_virtual_address`, `DEFAULT_BASE_VIRTUAL_ADDRESS`) is a
+  `memory_address_kinds::VirtualCpuAddress` in place of a `u64`, so that a physical address or a
+  length cannot take its place.
 
 ## BUGS
 

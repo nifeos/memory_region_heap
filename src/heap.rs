@@ -5,6 +5,7 @@ use core::alloc::{GlobalAlloc, Layout};
 use core::ptr::NonNull;
 use core::sync::atomic::{AtomicBool, Ordering};
 
+use memory_address_kinds::VirtualCpuAddress;
 use talc::base::Talc;
 use talc::base::binning::DefaultBinning;
 use talc::source::Manual;
@@ -34,7 +35,7 @@ impl Refusal {
 /// `Ok(())` only when that page is mapped and writable for the caller.
 pub trait PageSource {
     /// Map the page at `virtual_address`, or say why not.
-    fn map_page(&mut self, virtual_address: u64) -> Result<(), Refusal>;
+    fn map_page(&mut self, virtual_address: VirtualCpuAddress) -> Result<(), Refusal>;
 }
 
 /// The default [`PageSource`]: `MAP` on the memory region in one capability table slot.
@@ -50,13 +51,13 @@ impl MemoryRegionPages {
 }
 
 impl PageSource for MemoryRegionPages {
-    fn map_page(&mut self, virtual_address: u64) -> Result<(), Refusal> {
+    fn map_page(&mut self, virtual_address: VirtualCpuAddress) -> Result<(), Refusal> {
         // SAFETY: plain system call; the kernel validates the slot, the virtual address, and the budget.
         let answer = unsafe {
             user_mode_runtime::invoke(
                 self.slot,
                 moho_abi::memory_region::MAP,
-                virtual_address,
+                virtual_address.get(),
                 moho_abi::address_space::MAP_READ_WRITE,
                 0,
             )
@@ -85,7 +86,7 @@ struct Inner<S> {
     /// The heap's virtual range: `[base, base + max)`, of which `[base, base + committed)` is
     /// mapped and donated to the allocator so far. `committed` never exceeds `maximum`, and both
     /// are whole pages.
-    base: u64,
+    base: VirtualCpuAddress,
     committed: u64,
     maximum: u64,
 }
@@ -174,7 +175,7 @@ impl MemoryRegionHeap<MemoryRegionPages> {
     pub fn initialize(
         &self,
         memory_region_slot: u64,
-        base: u64,
+        base: VirtualCpuAddress,
         maximum_bytes: u64,
     ) -> Result<(), WiringRefusal> {
         let mut g = self.lock();
@@ -199,7 +200,7 @@ impl<S: PageSource> MemoryRegionHeap<S> {
                 wired: false,
                 stopped: false,
                 last_refusal: None,
-                base: 0,
+                base: VirtualCpuAddress::new(0),
                 committed: 0,
                 maximum: 0,
             }),
@@ -209,7 +210,11 @@ impl<S: PageSource> MemoryRegionHeap<S> {
     /// [`initialize`](MemoryRegionHeap::initialize) for a heap over a custom [`PageSource`]: the
     /// source already knows what pays, so only the range is given. The same refusals apply.
     #[must_use = "a refused wiring leaves the heap unable to allocate"]
-    pub fn initialize_source(&self, base: u64, maximum_bytes: u64) -> Result<(), WiringRefusal> {
+    pub fn initialize_source(
+        &self,
+        base: VirtualCpuAddress,
+        maximum_bytes: u64,
+    ) -> Result<(), WiringRefusal> {
         let mut g = self.lock();
         let inner = g.inner();
         Self::check_wiring(inner, base, maximum_bytes)?;
@@ -217,7 +222,11 @@ impl<S: PageSource> MemoryRegionHeap<S> {
         Ok(())
     }
 
-    fn check_wiring(inner: &Inner<S>, base: u64, maximum_bytes: u64) -> Result<(), WiringRefusal> {
+    fn check_wiring(
+        inner: &Inner<S>,
+        base: VirtualCpuAddress,
+        maximum_bytes: u64,
+    ) -> Result<(), WiringRefusal> {
         if inner.wired {
             return Err(WiringRefusal::AlreadyWired);
         }
@@ -235,7 +244,7 @@ impl<S: PageSource> MemoryRegionHeap<S> {
     }
 
     /// Record a wiring that `check_wiring` accepted.
-    fn wire(inner: &mut Inner<S>, base: u64, maximum_bytes: u64) {
+    fn wire(inner: &mut Inner<S>, base: VirtualCpuAddress, maximum_bytes: u64) {
         inner.wired = true;
         inner.base = base;
         inner.committed = 0;
@@ -287,9 +296,9 @@ impl<S: PageSource> MemoryRegionHeap<S> {
     }
 
     /// The virtual address where the heap starts: the `base` given to
-    /// [`initialize`](MemoryRegionHeap::initialize). Zero until the heap is wired. A later
+    /// [`initialize`](MemoryRegionHeap::initialize). Address zero until the heap is wired. A later
     /// `initialize` does not change it.
-    pub fn base_virtual_address(&self) -> u64 {
+    pub fn base_virtual_address(&self) -> VirtualCpuAddress {
         let mut g = self.lock();
         g.inner().base
     }
@@ -326,10 +335,13 @@ impl<S: PageSource> MemoryRegionHeap<S> {
             return false; // the cap is closer than the request; growing cannot help.
         };
 
-        let start = inner.base + inner.committed;
+        let start = inner.base.get() + inner.committed;
         let mut got: u64 = 0;
         while got < want_pages {
-            match inner.source.map_page(start + got * PAGE_BYTES) {
+            match inner
+                .source
+                .map_page(VirtualCpuAddress::new(start + got * PAGE_BYTES))
+            {
                 Ok(()) => got += 1,
                 Err(refusal) => {
                     inner.last_refusal = Some(refusal);
