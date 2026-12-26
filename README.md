@@ -147,6 +147,8 @@ would retry.
   day it gains one, the heap can call `talc`'s `truncate` and hand the top back.
 - The growth arithmetic restates `talc`'s chunk rounding. Were `talc` to round otherwise, each short
   grow would lead to another, larger one, until the cap refuses.
+- The crate builds only where a pointer holds 64 bits. Its dependency `moho_abi` refuses to compile
+  on a narrower target, so the 32-bit tests of the shared check workflow are off.
 
 ## Minimum Rust version
 
