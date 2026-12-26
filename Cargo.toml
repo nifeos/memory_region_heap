@@ -31,11 +31,14 @@ manual_let_else = "warn"
 doc_markdown = "warn"
 
 [dependencies]
-# The type of every virtual address in the public interface. The same commit as the pinned
+# The type of every virtual address in the public interface. The same release tag as the pinned
 # moho_abi uses, so that the two are one type.
-memory_address_kinds = { version = "0.1.0-pre.1", git = "https://github.com/partsfoundry/memory_address_kinds", rev = "708ac40ed8bbff77d27d8727938f4d90e5e0404d" }
-moho_abi = { version = "0.1.0-pre.2", git = "https://github.com/nifeos/moho_abi", rev = "a48dd443513375ebfe03098032bb13c4cc964dec" }
+memory_address_kinds = { version = "0.1.0-pre.1", git = "https://github.com/partsfoundry/memory_address_kinds", tag = "v0.1.0-pre.1" }
+moho_abi = { version = "0.1.0-pre.4", git = "https://github.com/nifeos/moho_abi", tag = "v0.1.0-pre.4" }
 # The heap algorithm, with no features: `counters` and the rest stay off. 5.2.0 carries
 # SFBdragon/talc#57 and the later soundness fixes.
 talc = { version = "5.2.0", default-features = false }
-user_mode_runtime = { version = "0.1.0", git = "https://github.com/nifeos/user_mode_runtime", rev = "320b51ef48315adacb82cfd2443e8229566aaaf1" }
+# This commit's own manifest pins the two release tags above. Dependabot moves a tag and not this
+# `rev`, so a pull request that moves a tag also moves this line to a commit that pins the same
+# tags. Otherwise the build holds two copies of each crate, and it still passes.
+user_mode_runtime = { version = "0.1.0", git = "https://github.com/nifeos/user_mode_runtime", rev = "ea82da26fd9e8637c3383afd7e53127662044762" }

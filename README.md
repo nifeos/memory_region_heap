@@ -89,8 +89,8 @@ unsafe { std::alloc::dealloc(base, arena) };
 ```
 
 A host page source, or a program that builds its own base address, names `memory_address_kinds` at
-the same commit as this crate's `Cargo.toml`, because another commit gives a different type that
-does not match.
+the same release tag as this crate's `Cargo.toml`, so cargo resolves one copy of the type. A `rev`
+of the same commit is another source, so cargo builds two copies that do not match.
 
 ## What is proven
 
