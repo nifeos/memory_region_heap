@@ -106,6 +106,15 @@ ways a region can.
 
 ## Building and testing
 
+Install Rust with [rustup](https://rustup.rs) and a C linker, such as `cc` from `build-essential` on
+Debian and Ubuntu:
+
+```sh
+sudo apt-get install build-essential
+```
+
+Then run the tests and the bare-metal build:
+
 ```sh
 cargo test
 rustup target add x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf
