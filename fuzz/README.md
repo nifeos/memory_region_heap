@@ -48,8 +48,13 @@ by its name, and then run the target:
 ```sh
 rustup toolchain install nightly
 cargo install --locked cargo-fuzz
-cargo +nightly fuzz run -O memory_region_heap_sequence fuzz/seeds/memory_region_heap_sequence -- -max_total_time=240
+mkdir -p fuzz/corpus/memory_region_heap_sequence
+cargo +nightly fuzz run -O memory_region_heap_sequence fuzz/corpus/memory_region_heap_sequence fuzz/seeds/memory_region_heap_sequence -- -max_total_time=240
 ```
+
+The run writes the inputs it generates to `fuzz/corpus/memory_region_heap_sequence`, which
+`.gitignore` ignores and the `mkdir -p` creates; `fuzz/seeds/memory_region_heap_sequence` holds the
+committed seeds, and the run reads them without changing them.
 
 The seeds replay as an ordinary test with a nightly toolchain, and under Miri, which checks every
 pointer talc computes against its allocation:
