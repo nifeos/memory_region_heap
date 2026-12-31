@@ -152,8 +152,9 @@ would retry.
 
 ## Minimum Rust version
 
-Rust 1.88. To check it: `rustup toolchain install 1.88 --profile minimal`, then `cargo +1.88 test`,
-and the bare-metal build with the same `+1.88`.
+Rust 1.88. To check it: `rustup toolchain install 1.88 --profile minimal`, then
+`rustup target add --toolchain 1.88 x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf`,
+`cargo +1.88 test`, and the bare-metal build with the same `+1.88`.
 
 ## License
 
