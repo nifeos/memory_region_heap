@@ -42,11 +42,13 @@ At the end the target frees every block and checks that talc counts none live.
 
 ## Running it
 
-From the crate's root, with a nightly toolchain and `cargo-fuzz`, which finds this directory by
-its name:
+From the crate's root, install the nightly toolchain and `cargo-fuzz`, which finds this directory
+by its name, and then run the target:
 
 ```sh
-cargo fuzz run -O memory_region_heap_sequence fuzz/seeds/memory_region_heap_sequence -- -max_total_time=240
+rustup toolchain install nightly
+cargo install --locked cargo-fuzz
+cargo +nightly fuzz run -O memory_region_heap_sequence fuzz/seeds/memory_region_heap_sequence -- -max_total_time=240
 ```
 
 The seeds replay as an ordinary test, and under Miri, which checks every pointer talc computes
