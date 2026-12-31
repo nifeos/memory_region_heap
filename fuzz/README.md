@@ -51,11 +51,11 @@ cargo install --locked cargo-fuzz
 cargo +nightly fuzz run -O memory_region_heap_sequence fuzz/seeds/memory_region_heap_sequence -- -max_total_time=240
 ```
 
-The seeds replay as an ordinary test, and under Miri, which checks every pointer talc computes
-against its allocation:
+The seeds replay as an ordinary test with a nightly toolchain, and under Miri, which checks every
+pointer talc computes against its allocation:
 
 ```sh
-cargo test --manifest-path fuzz/Cargo.toml --test seeds
+cargo +nightly test --manifest-path fuzz/Cargo.toml --test seeds
 MIRIFLAGS="-Zmiri-permissive-provenance -Zmiri-disable-isolation" \
     cargo +nightly miri test --manifest-path fuzz/Cargo.toml --test seeds
 ```
